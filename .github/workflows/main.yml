@@ -1,0 +1,40 @@
+name: Build LÖVE 11.5 Unsigned IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Download LÖVE 11.5 iOS Source & Libraries
+        run: |
+          curl -L -o love-ios-src.zip https://github.com
+          curl -L -o love-ios-libs.zip https://github.com
+          unzip -q love-ios-src.zip
+          unzip -q love-ios-libs.zip
+          mv love-11.5-apple-libraries/iOS/libraries love-11.5-ios-source/platform/xcode/ios/
+
+      - name: Build Unsigned App
+        run: |
+          xcodebuild \
+            -project love-11.5-ios-source/platform/xcode/love.xcodeproj \
+            -scheme love-ios \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package Unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/love.app Payload/
+          zip -r -q love-11.5-unsigned.ipa Payload
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: love-11.5-ipa
+          path: love-11.5-unsigned.ipa
